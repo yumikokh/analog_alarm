@@ -1,0 +1,35 @@
+name: Claude Code PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  claude-code-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Claude Code Review
+        uses: anthropics/claude-code-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          mode: pr-review
+          pr-number: ${{ github.event.pull_request.number }}
+          review-focus: |
+            - Flutter best practices and widget structure
+            - State management patterns
+            - Performance optimizations
+            - Null safety compliance
+            - Code organization and maintainability
+            - UI/UX consistency
+            - Error handling

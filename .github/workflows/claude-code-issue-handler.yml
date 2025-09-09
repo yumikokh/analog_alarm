@@ -1,0 +1,32 @@
+name: Claude Code Issue Handler
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+jobs:
+  handle-issue:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Claude Code Issue Handler
+        uses: anthropics/claude-code-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          mode: issue-handler
+          issue-number: ${{ github.event.issue.number }}
+          auto-create-pr: true
+          pr-branch-prefix: claude-code/
+          pr-labels: |
+            claude-code
+            automated
