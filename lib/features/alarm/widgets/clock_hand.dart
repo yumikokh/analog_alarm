@@ -82,12 +82,6 @@ class AlarmHandPainter extends CustomPainter {
     final endY = center.dy + handLength * math.sin(angle);
 
     canvas.drawLine(center, Offset(endX, endY), handPaint);
-
-    final circlePaint = Paint()
-      ..color = handColor
-      ..style = PaintingStyle.fill;
-
-    canvas.drawCircle(Offset(endX, endY), 6, circlePaint);
   }
 
   @override
