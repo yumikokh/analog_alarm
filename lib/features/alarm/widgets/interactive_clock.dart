@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import '../../../utils/time_utils.dart';
-import '../../common/theme/app_colors.dart';
 import 'analog_clock.dart';
 
 class InteractiveClock extends StatefulWidget {
@@ -55,7 +54,6 @@ class _InteractiveClockState extends State<InteractiveClock> {
 
     final center = Offset(size.width / 2, size.height / 2);
     final touchPoint = details.localPosition;
-    final distance = (touchPoint - center).distance;
 
     final hourHandLength = size.width * 0.25;
     final minuteHandLength = size.width * 0.35;

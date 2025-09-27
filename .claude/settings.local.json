@@ -4,7 +4,9 @@
       "Bash(brew install:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(flutter pub run build_runner build:*)"
+      "Bash(flutter pub run build_runner build:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter pub:*)"
     ],
     "deny": [],
     "ask": []

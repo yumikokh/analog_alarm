@@ -4,7 +4,7 @@ part 'alarm_model.freezed.dart';
 part 'alarm_model.g.dart';
 
 @freezed
-class AlarmModel with _$AlarmModel {
+abstract class AlarmModel with _$AlarmModel {
   const factory AlarmModel({
     required String id,
     required DateTime time,
@@ -24,7 +24,7 @@ class AlarmModel with _$AlarmModel {
 }
 
 @freezed
-class AlarmEditMode with _$AlarmEditMode {
+abstract class AlarmEditMode with _$AlarmEditMode {
   const factory AlarmEditMode({
     required bool isEditing,
     @Default(null) String? editingAlarmId,
