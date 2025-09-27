@@ -30,14 +30,6 @@ class AlarmScreen extends ConsumerWidget {
                               .updateAlarmTime(currentAlarm.id, newTime);
                         }
                       : null,
-                  onEditModeToggle: () {
-                    if (editMode.isEditing) {
-                      ref.read(editModeProvider.notifier).stopEditing();
-                    } else {
-                      ref.read(editModeProvider.notifier)
-                          .startEditing(currentAlarm?.id);
-                    }
-                  },
                 ),
               ),
             ),
