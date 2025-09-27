@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../common/theme/app_colors.dart';
-import '../widgets/analog_clock.dart';
+import '../widgets/interactive_clock.dart';
 import '../providers/alarm_provider.dart';
+import '../models/alarm_model.dart';
 
 class AlarmScreen extends ConsumerWidget {
   const AlarmScreen({super.key});
@@ -20,7 +21,7 @@ class AlarmScreen extends ConsumerWidget {
             _buildHeader(context, ref),
             Expanded(
               child: Center(
-                child: AnalogClock(
+                child: InteractiveClock(
                   alarmTime: currentAlarm?.time,
                   isEditMode: editMode.isEditing,
                   onAlarmTimeChanged: currentAlarm != null
@@ -29,9 +30,18 @@ class AlarmScreen extends ConsumerWidget {
                               .updateAlarmTime(currentAlarm.id, newTime);
                         }
                       : null,
+                  onEditModeToggle: () {
+                    if (editMode.isEditing) {
+                      ref.read(editModeProvider.notifier).stopEditing();
+                    } else {
+                      ref.read(editModeProvider.notifier)
+                          .startEditing(currentAlarm?.id);
+                    }
+                  },
                 ),
               ),
             ),
+            if (editMode.isEditing) _buildEditPanel(context, ref, currentAlarm),
           ],
         ),
       ),
@@ -71,6 +81,149 @@ class AlarmScreen extends ConsumerWidget {
               size: 28,
             ),
             onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditPanel(BuildContext context, WidgetRef ref, AlarmModel? alarm) {
+    if (alarm == null) return const SizedBox();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: () {
+                  ref.read(editModeProvider.notifier).stopEditing();
+                },
+                child: const Text(
+                  '繰り返し',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  ref.read(editModeProvider.notifier).stopEditing();
+                },
+                child: const Text(
+                  'しない',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(color: AppColors.divider, height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'ラベル',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                ),
+              ),
+              Text(
+                alarm.label ?? 'アラーム',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const Divider(color: AppColors.divider, height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'サウンド',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                ),
+              ),
+              Row(
+                children: [
+                  const Text(
+                    'ステップ',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Divider(color: AppColors.divider, height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'スヌーズ',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                ),
+              ),
+              Switch(
+                value: alarm.hasSnooze,
+                onChanged: (value) {
+                  ref.read(alarmsProvider.notifier).updateAlarm(
+                        alarm.id,
+                        alarm.copyWith(hasSnooze: value),
+                      );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () {
+                ref.read(alarmsProvider.notifier).deleteAlarm(alarm.id);
+                ref.read(editModeProvider.notifier).stopEditing();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'アラームを削除',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
         ],
       ),
