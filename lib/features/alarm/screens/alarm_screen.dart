@@ -15,25 +15,36 @@ class AlarmScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(context, ref),
             Expanded(
-              child: Center(
-                child: InteractiveClock(
-                  alarmTime: currentAlarm?.time,
-                  isEditMode: editMode.isEditing,
-                  onAlarmTimeChanged: currentAlarm != null
-                      ? (newTime) {
-                          ref.read(alarmsProvider.notifier)
-                              .updateAlarmTime(currentAlarm.id, newTime);
-                        }
-                      : null,
-                ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: InteractiveClock(
+                      alarmTime: currentAlarm?.time,
+                      isEditMode: editMode.isEditing,
+                      onAlarmTimeChanged: currentAlarm != null
+                          ? (newTime) {
+                              ref.read(alarmsProvider.notifier)
+                                  .updateAlarmTime(currentAlarm.id, newTime);
+                            }
+                          : null,
+                    ),
+                  ),
+                  if (editMode.isEditing)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: _buildEditPanel(context, ref, currentAlarm),
+                    ),
+                ],
               ),
             ),
-            if (editMode.isEditing) _buildEditPanel(context, ref, currentAlarm),
           ],
         ),
       ),

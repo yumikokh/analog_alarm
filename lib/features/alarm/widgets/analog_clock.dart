@@ -70,6 +70,7 @@ class _AnalogClockState extends State<AnalogClock> with SingleTickerProviderStat
     final size = MediaQuery.of(context).size.width * 0.8;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         _buildDigitalTime(),
         const SizedBox(height: 20),
