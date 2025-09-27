@@ -2,22 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../common/theme/app_colors.dart';
 import '../widgets/analog_clock.dart';
+import '../providers/alarm_provider.dart';
 
 class AlarmScreen extends ConsumerWidget {
   const AlarmScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentAlarm = ref.watch(currentAlarmProvider);
+    final editMode = ref.watch(editModeProvider);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
+            _buildHeader(context, ref),
             Expanded(
               child: Center(
                 child: AnalogClock(
-                  alarmTime: DateTime.now().add(const Duration(hours: 2, minutes: 15)),
+                  alarmTime: currentAlarm?.time,
+                  isEditMode: editMode.isEditing,
+                  onAlarmTimeChanged: currentAlarm != null
+                      ? (newTime) {
+                          ref.read(alarmsProvider.notifier)
+                              .updateAlarmTime(currentAlarm.id, newTime);
+                        }
+                      : null,
                 ),
               ),
             ),
@@ -27,7 +38,7 @@ class AlarmScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, WidgetRef ref) {
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 16),
