@@ -55,13 +55,23 @@ class _InteractiveClockState extends State<InteractiveClock> {
         _tempAlarmTime!.hour,
         _tempAlarmTime!.minute,
       );
+
+      // 針全体での判定（線分と点の距離）
       final alarmHandEnd = Offset(
         center.dx + alarmHandLength * math.cos(alarmAngle),
         center.dy + alarmHandLength * math.sin(alarmAngle),
       );
-      final alarmDistance = (touchPoint - alarmHandEnd).distance;
 
-      if (alarmDistance < 30.0) {
+      // 線分と点の距離を計算
+      final lineVec = alarmHandEnd - center;
+      final toPoint = touchPoint - center;
+      final lineLength = lineVec.distance;
+      final dotProduct = (toPoint.dx * lineVec.dx + toPoint.dy * lineVec.dy) / lineLength;
+      final t = (dotProduct / lineLength).clamp(0.0, 1.0);
+      final closestPoint = center + lineVec * t;
+      final distance = (touchPoint - closestPoint).distance;
+
+      if (distance < 20.0) {
         setState(() {
           _isDraggingAlarm = true;
           _lastAngle = null;
@@ -82,19 +92,35 @@ class _InteractiveClockState extends State<InteractiveClock> {
         0,
       );
 
+      // 時針の線分判定
       final hourHandEnd = Offset(
         center.dx + hourHandLength * math.cos(hourAngle),
         center.dy + hourHandLength * math.sin(hourAngle),
       );
+
+      final hourLineVec = hourHandEnd - center;
+      final toPointH = touchPoint - center;
+      final hourLineLength = hourLineVec.distance;
+      final hourDotProduct = (toPointH.dx * hourLineVec.dx + toPointH.dy * hourLineVec.dy) / hourLineLength;
+      final hourT = (hourDotProduct / hourLineLength).clamp(0.0, 1.0);
+      final hourClosestPoint = center + hourLineVec * hourT;
+      final hourDistance = (touchPoint - hourClosestPoint).distance;
+
+      // 分針の線分判定
       final minuteHandEnd = Offset(
         center.dx + minuteHandLength * math.cos(minuteAngle),
         center.dy + minuteHandLength * math.sin(minuteAngle),
       );
 
-      final hourDistance = (touchPoint - hourHandEnd).distance;
-      final minuteDistance = (touchPoint - minuteHandEnd).distance;
+      final minuteLineVec = minuteHandEnd - center;
+      final toPointM = touchPoint - center;
+      final minuteLineLength = minuteLineVec.distance;
+      final minuteDotProduct = (toPointM.dx * minuteLineVec.dx + toPointM.dy * minuteLineVec.dy) / minuteLineLength;
+      final minuteT = (minuteDotProduct / minuteLineLength).clamp(0.0, 1.0);
+      final minuteClosestPoint = center + minuteLineVec * minuteT;
+      final minuteDistance = (touchPoint - minuteClosestPoint).distance;
 
-      const threshold = 30.0;
+      const threshold = 20.0;
 
       if (hourDistance < threshold) {
         setState(() {
