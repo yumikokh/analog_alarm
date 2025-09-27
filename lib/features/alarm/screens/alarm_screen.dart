@@ -49,6 +49,9 @@ class AlarmScreen extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context, WidgetRef ref) {
+    final editMode = ref.watch(editModeProvider);
+    final currentAlarm = ref.watch(currentAlarmProvider);
+
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -56,9 +59,16 @@ class AlarmScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           TextButton(
-            onPressed: () {},
-            child: const Text(
-              '編集',
+            onPressed: () {
+              if (editMode.isEditing) {
+                ref.read(editModeProvider.notifier).stopEditing();
+              } else if (currentAlarm != null) {
+                ref.read(editModeProvider.notifier)
+                    .startEditing(currentAlarm.id);
+              }
+            },
+            child: Text(
+              editMode.isEditing ? '完了' : '編集',
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: 17,
@@ -80,7 +90,16 @@ class AlarmScreen extends ConsumerWidget {
               color: AppColors.primary,
               size: 28,
             ),
-            onPressed: () {},
+            onPressed: () {
+              final newAlarm = AlarmModel(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                time: DateTime.now().add(const Duration(hours: 8)),
+                isEnabled: true,
+                isAM: true,
+              );
+              ref.read(alarmsProvider.notifier).addAlarm(newAlarm);
+              ref.read(editModeProvider.notifier).startEditing(newAlarm.id);
+            },
           ),
         ],
       ),
