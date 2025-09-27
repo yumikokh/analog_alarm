@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../common/theme/app_colors.dart';
+import '../widgets/analog_clock.dart';
 
 class AlarmScreen extends ConsumerWidget {
   const AlarmScreen({super.key});
@@ -13,11 +14,10 @@ class AlarmScreen extends ConsumerWidget {
         child: Column(
           children: [
             _buildHeader(context),
-            const Expanded(
+            Expanded(
               child: Center(
-                child: Text(
-                  'Clock will be here',
-                  style: TextStyle(color: AppColors.textPrimary),
+                child: AnalogClock(
+                  alarmTime: DateTime.now().add(const Duration(hours: 2, minutes: 15)),
                 ),
               ),
             ),
