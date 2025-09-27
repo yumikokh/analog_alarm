@@ -66,15 +66,20 @@ class _InteractiveClockState extends State<InteractiveClock> {
       final lineVec = alarmHandEnd - center;
       final toPoint = touchPoint - center;
       final lineLength = lineVec.distance;
-      final dotProduct = (toPoint.dx * lineVec.dx + toPoint.dy * lineVec.dy) / lineLength;
+      final dotProduct =
+          (toPoint.dx * lineVec.dx + toPoint.dy * lineVec.dy) / lineLength;
       final t = (dotProduct / lineLength).clamp(0.0, 1.0);
       final closestPoint = center + lineVec * t;
       final distance = (touchPoint - closestPoint).distance;
 
-      if (distance < 20.0) {
+      // タッチエリアを拡大（40ピクセル）
+      if (distance < 40.0) {
         setState(() {
           _isDraggingAlarm = true;
-          _lastAngle = null;
+          _lastAngle = math.atan2(
+            touchPoint.dy - center.dy,
+            touchPoint.dx - center.dx,
+          );
         });
         HapticFeedback.selectionClick();
         return;
@@ -87,10 +92,7 @@ class _InteractiveClockState extends State<InteractiveClock> {
         _tempAlarmTime!.hour,
         _tempAlarmTime!.minute,
       );
-      final minuteAngle = TimeUtils.minutesToRadians(
-        _tempAlarmTime!.minute,
-        0,
-      );
+      final minuteAngle = TimeUtils.minutesToRadians(_tempAlarmTime!.minute, 0);
 
       // 時針の線分判定
       final hourHandEnd = Offset(
@@ -101,7 +103,9 @@ class _InteractiveClockState extends State<InteractiveClock> {
       final hourLineVec = hourHandEnd - center;
       final toPointH = touchPoint - center;
       final hourLineLength = hourLineVec.distance;
-      final hourDotProduct = (toPointH.dx * hourLineVec.dx + toPointH.dy * hourLineVec.dy) / hourLineLength;
+      final hourDotProduct =
+          (toPointH.dx * hourLineVec.dx + toPointH.dy * hourLineVec.dy) /
+          hourLineLength;
       final hourT = (hourDotProduct / hourLineLength).clamp(0.0, 1.0);
       final hourClosestPoint = center + hourLineVec * hourT;
       final hourDistance = (touchPoint - hourClosestPoint).distance;
@@ -115,7 +119,9 @@ class _InteractiveClockState extends State<InteractiveClock> {
       final minuteLineVec = minuteHandEnd - center;
       final toPointM = touchPoint - center;
       final minuteLineLength = minuteLineVec.distance;
-      final minuteDotProduct = (toPointM.dx * minuteLineVec.dx + toPointM.dy * minuteLineVec.dy) / minuteLineLength;
+      final minuteDotProduct =
+          (toPointM.dx * minuteLineVec.dx + toPointM.dy * minuteLineVec.dy) /
+          minuteLineLength;
       final minuteT = (minuteDotProduct / minuteLineLength).clamp(0.0, 1.0);
       final minuteClosestPoint = center + minuteLineVec * minuteT;
       final minuteDistance = (touchPoint - minuteClosestPoint).distance;
@@ -150,7 +156,62 @@ class _InteractiveClockState extends State<InteractiveClock> {
       touchPoint.dx - center.dx,
     );
 
-    if (_isDraggingAlarm || _isDraggingHour) {
+    if (_isDraggingAlarm) {
+      // アラーム針専用の処理 - より自由な動き
+      var hours = ((angle + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 12;
+
+      // AM/PMの切り替え判定を改善
+      if (_lastAngle != null) {
+        var angleDiff = angle - _lastAngle!;
+
+        // 角度の差が180度を超えたら反対側から回ったと判定
+        if (angleDiff > math.pi) {
+          angleDiff -= 2 * math.pi;
+        } else if (angleDiff < -math.pi) {
+          angleDiff += 2 * math.pi;
+        }
+
+        // 12時を跨いだかチェック
+        final lastHours = (((_lastAngle! + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 12).round() % 12;
+        final currentHours = hours.round() % 12;
+
+        // 11時から0時、または0時から11時への変化を検出
+        if ((lastHours == 11 && currentHours == 0) ||
+            (lastHours == 0 && currentHours == 11)) {
+          // AM/PM切り替え
+          final isCurrentlyPM = _tempAlarmTime!.hour >= 12;
+          if (lastHours == 11 && currentHours == 0) {
+            // 時計回り: 11 -> 0
+            hours = isCurrentlyPM ? 0 : 12;  // PM->AM or AM->PM
+          } else {
+            // 反時計回り: 0 -> 11
+            hours = isCurrentlyPM ? 11 : 23;  // PM->AM or AM->PM
+          }
+        } else {
+          // 通常の時間調整
+          hours = currentHours + (_tempAlarmTime!.hour >= 12 ? 12 : 0);
+        }
+      } else {
+        // 初回は現在のAM/PM状態を維持
+        hours = hours.round() % 12;
+        if (_tempAlarmTime!.hour >= 12) {
+          hours += 12;
+        }
+      }
+
+      setState(() {
+        _tempAlarmTime = DateTime(
+          _tempAlarmTime!.year,
+          _tempAlarmTime!.month,
+          _tempAlarmTime!.day,
+          hours.toInt().clamp(0, 23),
+          _tempAlarmTime!.minute,
+        );
+        _lastAngle = angle;
+      });
+
+      HapticFeedback.selectionClick();
+    } else if (_isDraggingHour) {
       var hours = ((angle + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 12;
 
       if (_lastAngle != null) {
@@ -182,7 +243,8 @@ class _InteractiveClockState extends State<InteractiveClock> {
 
       HapticFeedback.selectionClick();
     } else if (_isDraggingMinute) {
-      var minutes = ((angle + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 60;
+      var minutes =
+          ((angle + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 60;
       minutes = minutes.round() % 60;
 
       setState(() {
