@@ -23,6 +23,7 @@ class InteractiveClock extends StatefulWidget {
 }
 
 class _InteractiveClockState extends State<InteractiveClock> {
+  bool _isDraggingAlarm = false;
   bool _isDraggingHour = false;
   bool _isDraggingMinute = false;
   DateTime? _tempAlarmTime;
@@ -50,55 +51,111 @@ class _InteractiveClockState extends State<InteractiveClock> {
   }
 
   void _handlePanStart(DragStartDetails details, Size size) {
-    if (!widget.isEditMode || _tempAlarmTime == null) return;
-
     final center = Offset(size.width / 2, size.height / 2);
     final touchPoint = details.localPosition;
 
+    final alarmHandLength = size.width * 0.3;
     final hourHandLength = size.width * 0.25;
     final minuteHandLength = size.width * 0.35;
 
-    final hourAngle = TimeUtils.hoursToRadians(
-      _tempAlarmTime!.hour,
-      _tempAlarmTime!.minute,
-    );
-    final minuteAngle = TimeUtils.minutesToRadians(
-      _tempAlarmTime!.minute,
-      0,
-    );
+    if (_tempAlarmTime != null) {
+      final alarmAngle = TimeUtils.hoursToRadians(
+        _tempAlarmTime!.hour,
+        _tempAlarmTime!.minute,
+      );
+      final alarmHandEnd = Offset(
+        center.dx + alarmHandLength * math.cos(alarmAngle),
+        center.dy + alarmHandLength * math.sin(alarmAngle),
+      );
+      final alarmDistance = (touchPoint - alarmHandEnd).distance;
 
-    final hourHandEnd = Offset(
-      center.dx + hourHandLength * math.cos(hourAngle),
-      center.dy + hourHandLength * math.sin(hourAngle),
-    );
-    final minuteHandEnd = Offset(
-      center.dx + minuteHandLength * math.cos(minuteAngle),
-      center.dy + minuteHandLength * math.sin(minuteAngle),
-    );
+      if (alarmDistance < 30.0) {
+        setState(() {
+          _isDraggingAlarm = true;
+          _lastAngle = null;
+        });
+        HapticFeedback.selectionClick();
+        return;
+      }
+    }
 
-    final hourDistance = (touchPoint - hourHandEnd).distance;
-    final minuteDistance = (touchPoint - minuteHandEnd).distance;
+    if (widget.isEditMode && _tempAlarmTime != null) {
+      final hourAngle = TimeUtils.hoursToRadians(
+        _tempAlarmTime!.hour,
+        _tempAlarmTime!.minute,
+      );
+      final minuteAngle = TimeUtils.minutesToRadians(
+        _tempAlarmTime!.minute,
+        0,
+      );
 
-    const threshold = 30.0;
+      final hourHandEnd = Offset(
+        center.dx + hourHandLength * math.cos(hourAngle),
+        center.dy + hourHandLength * math.sin(hourAngle),
+      );
+      final minuteHandEnd = Offset(
+        center.dx + minuteHandLength * math.cos(minuteAngle),
+        center.dy + minuteHandLength * math.sin(minuteAngle),
+      );
 
-    if (hourDistance < threshold) {
-      setState(() {
-        _isDraggingHour = true;
-        _lastAngle = null;
-      });
-      HapticFeedback.selectionClick();
-    } else if (minuteDistance < threshold) {
-      setState(() {
-        _isDraggingMinute = true;
-        _lastAngle = null;
-      });
-      HapticFeedback.selectionClick();
+      final hourDistance = (touchPoint - hourHandEnd).distance;
+      final minuteDistance = (touchPoint - minuteHandEnd).distance;
+
+      const threshold = 30.0;
+
+      if (hourDistance < threshold) {
+        setState(() {
+          _isDraggingHour = true;
+          _lastAngle = null;
+        });
+        HapticFeedback.selectionClick();
+      } else if (minuteDistance < threshold) {
+        setState(() {
+          _isDraggingMinute = true;
+          _lastAngle = null;
+        });
+        HapticFeedback.selectionClick();
+      }
+    }
+  }
+
+  void _handleLongPressStart(LongPressStartDetails details, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final touchPoint = details.localPosition;
+
+    if (_tempAlarmTime != null) {
+      final alarmAngle = TimeUtils.hoursToRadians(
+        _tempAlarmTime!.hour,
+        _tempAlarmTime!.minute,
+      );
+      final alarmHandLength = size.width * 0.3;
+      final alarmHandEnd = Offset(
+        center.dx + alarmHandLength * math.cos(alarmAngle),
+        center.dy + alarmHandLength * math.sin(alarmAngle),
+      );
+
+      final distance = (touchPoint - alarmHandEnd).distance;
+
+      if (distance < 30.0) {
+        setState(() {
+          _isDraggingAlarm = true;
+          _lastAngle = null;
+        });
+        HapticFeedback.heavyImpact();
+      } else if (!widget.isEditMode) {
+        HapticFeedback.mediumImpact();
+        widget.onEditModeToggle?.call();
+      }
+    } else if (!widget.isEditMode) {
+      HapticFeedback.mediumImpact();
+      widget.onEditModeToggle?.call();
     }
   }
 
   void _handlePanUpdate(DragUpdateDetails details, Size size) {
-    if (!widget.isEditMode || _tempAlarmTime == null) return;
-    if (!_isDraggingHour && !_isDraggingMinute) return;
+    if (!_isDraggingAlarm && !widget.isEditMode) return;
+    if (!_isDraggingHour && !_isDraggingMinute && !_isDraggingAlarm) return;
+    if (_tempAlarmTime == null) return;
 
     final center = Offset(size.width / 2, size.height / 2);
     final touchPoint = details.localPosition;
@@ -108,7 +165,7 @@ class _InteractiveClockState extends State<InteractiveClock> {
       touchPoint.dx - center.dx,
     );
 
-    if (_isDraggingHour) {
+    if (_isDraggingAlarm || _isDraggingHour) {
       var hours = ((angle + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * 12;
 
       if (_lastAngle != null) {
@@ -158,10 +215,11 @@ class _InteractiveClockState extends State<InteractiveClock> {
   }
 
   void _handlePanEnd(DragEndDetails details) {
-    if (_isDraggingHour || _isDraggingMinute) {
+    if (_isDraggingAlarm || _isDraggingHour || _isDraggingMinute) {
       HapticFeedback.mediumImpact();
       widget.onAlarmTimeChanged?.call(_tempAlarmTime!);
       setState(() {
+        _isDraggingAlarm = false;
         _isDraggingHour = false;
         _isDraggingMinute = false;
         _lastAngle = null;
@@ -169,10 +227,20 @@ class _InteractiveClockState extends State<InteractiveClock> {
     }
   }
 
+  void _handleLongPressEnd(LongPressEndDetails details) {
+    if (_isDraggingAlarm) {
+      HapticFeedback.mediumImpact();
+      widget.onAlarmTimeChanged?.call(_tempAlarmTime!);
+    }
+    setState(() {
+      _isDraggingAlarm = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onLongPress: _handleLongPress,
+      onLongPress: !_isDraggingAlarm ? _handleLongPress : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(
@@ -181,20 +249,31 @@ class _InteractiveClockState extends State<InteractiveClock> {
           );
 
           return GestureDetector(
-            onPanStart: widget.isEditMode
+            onLongPressStart: (details) => _handleLongPressStart(details, size),
+            onLongPressEnd: _handleLongPressEnd,
+            onLongPressMoveUpdate: _isDraggingAlarm
+                ? (details) => _handlePanUpdate(
+                    DragUpdateDetails(
+                      globalPosition: details.globalPosition,
+                      localPosition: details.localPosition,
+                    ),
+                    size,
+                  )
+                : null,
+            onPanStart: (widget.isEditMode || _isDraggingAlarm)
                 ? (details) => _handlePanStart(details, size)
                 : null,
-            onPanUpdate: widget.isEditMode
+            onPanUpdate: (widget.isEditMode || _isDraggingAlarm)
                 ? (details) => _handlePanUpdate(details, size)
                 : null,
-            onPanEnd: widget.isEditMode ? _handlePanEnd : null,
+            onPanEnd: (widget.isEditMode || _isDraggingAlarm) ? _handlePanEnd : null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               child: Transform.scale(
-                scale: widget.isEditMode ? 1.05 : 1.0,
+                scale: (widget.isEditMode || _isDraggingAlarm) ? 1.05 : 1.0,
                 child: AnalogClock(
                   alarmTime: _tempAlarmTime ?? widget.alarmTime,
-                  isEditMode: widget.isEditMode,
+                  isEditMode: widget.isEditMode || _isDraggingAlarm,
                 ),
               ),
             ),

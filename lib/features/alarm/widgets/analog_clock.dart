@@ -88,9 +88,8 @@ class _AnalogClockState extends State<AnalogClock> with SingleTickerProviderStat
                         widget.alarmTime!.hour,
                         widget.alarmTime!.minute,
                       ),
-                      handLength: size * 0.25,
+                      handLength: size * 0.3,
                       handColor: AppColors.alarmHand,
-                      isAM: widget.alarmTime!.hour < 12,
                     ),
                   ),
                 AnimatedBuilder(

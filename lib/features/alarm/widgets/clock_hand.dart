@@ -61,13 +61,11 @@ class AlarmHandPainter extends CustomPainter {
   final double angle;
   final double handLength;
   final Color handColor;
-  final bool isAM;
 
   AlarmHandPainter({
     required this.angle,
     required this.handLength,
     required this.handColor,
-    required this.isAM,
   });
 
   @override
@@ -85,57 +83,17 @@ class AlarmHandPainter extends CustomPainter {
 
     canvas.drawLine(center, Offset(endX, endY), handPaint);
 
-    final triangleSize = 12.0;
-    final triangleDistance = handLength - 5;
-    final triangleX = center.dx + triangleDistance * math.cos(angle);
-    final triangleY = center.dy + triangleDistance * math.sin(angle);
-
-    final trianglePath = Path();
-    trianglePath.moveTo(
-      triangleX + triangleSize * math.cos(angle),
-      triangleY + triangleSize * math.sin(angle),
-    );
-    trianglePath.lineTo(
-      triangleX + triangleSize * 0.6 * math.cos(angle + math.pi * 0.7),
-      triangleY + triangleSize * 0.6 * math.sin(angle + math.pi * 0.7),
-    );
-    trianglePath.lineTo(
-      triangleX + triangleSize * 0.6 * math.cos(angle - math.pi * 0.7),
-      triangleY + triangleSize * 0.6 * math.sin(angle - math.pi * 0.7),
-    );
-    trianglePath.close();
-
-    final trianglePaint = Paint()
+    final circlePaint = Paint()
       ..color = handColor
       ..style = PaintingStyle.fill;
 
-    canvas.drawPath(trianglePath, trianglePaint);
-
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: isAM ? 'AM' : 'PM',
-        style: TextStyle(
-          color: handColor,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout();
-
-    final labelDistance = handLength * 0.5;
-    final labelX = center.dx + labelDistance * math.cos(angle) - textPainter.width / 2;
-    final labelY = center.dy + labelDistance * math.sin(angle) - textPainter.height / 2;
-
-    textPainter.paint(canvas, Offset(labelX, labelY));
+    canvas.drawCircle(Offset(endX, endY), 6, circlePaint);
   }
 
   @override
   bool shouldRepaint(AlarmHandPainter oldDelegate) {
     return oldDelegate.angle != angle ||
         oldDelegate.handLength != handLength ||
-        oldDelegate.handColor != handColor ||
-        oldDelegate.isAM != isAM;
+        oldDelegate.handColor != handColor;
   }
 }
